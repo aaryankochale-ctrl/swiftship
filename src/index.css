@@ -1,0 +1,184 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-navy-950: #0B1221;
+  --color-navy-900: #101B35;
+  --color-navy-800: #19284A;
+  --color-navy-700: #253863;
+  --color-royal-600: #2952CC;
+  --color-royal-500: #3563E9;
+  --color-royal-100: #EBF0FD;
+  --color-cyan-500: #21C8D5;
+  --color-cyan-600: #15A5B2;
+  --color-canvas: #F5F7FB;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Custom subtle scrollbars for sidebar & data tables */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.55);
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(71, 85, 105, 0.5);
+}
+
+/* Realistic Packaging 3D & Kraft Paper Utilities */
+.pkg-perspective {
+  perspective: 1400px;
+}
+
+.pkg-preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.pkg-kraft-surface {
+  background-color: #c59b6d;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(92, 61, 30, 0.03) 0px,
+      rgba(92, 61, 30, 0.03) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 245, 232, 0.06) 0px,
+      rgba(255, 245, 232, 0.06) 1px,
+      transparent 1px,
+      transparent 7px
+    );
+}
+
+.pkg-kraft-side {
+  background-color: #a87e52;
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(68, 42, 18, 0.05) 0px,
+    rgba(68, 42, 18, 0.05) 2px,
+    transparent 2px,
+    transparent 6px
+  );
+}
+
+.pkg-kraft-flap {
+  background-color: #d2ae82;
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(92, 61, 30, 0.035) 0px,
+    rgba(92, 61, 30, 0.035) 1px,
+    transparent 1px,
+    transparent 5px
+  );
+}
+
+.pkg-tape-texture {
+  background-color: rgba(217, 182, 132, 0.88);
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.14) 0px,
+    rgba(255, 255, 255, 0.14) 2px,
+    rgba(130, 92, 48, 0.06) 2px,
+    rgba(130, 92, 48, 0.06) 4px
+  );
+}
+
+/* Continuous side-view delivery truck animation */
+@keyframes swiftship-truck-drive {
+  0% {
+    transform: translate3d(-160px, 0, 0);
+  }
+  100% {
+    transform: translate3d(calc(100vw + 40px), 0, 0);
+  }
+}
+
+@keyframes swiftship-wheel-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.swiftship-truck-lane {
+  animation: swiftship-truck-drive 22s linear infinite;
+  will-change: transform;
+}
+
+.swiftship-wheel-spin {
+  animation: swiftship-wheel-spin 0.85s linear infinite;
+}
+
+.swiftship-paused {
+  animation-play-state: paused !important;
+}
+
+@keyframes swiftship-conveyor-belt {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: 36px 0;
+  }
+}
+
+.swiftship-conveyor-tread {
+  background-image: repeating-linear-gradient(
+    90deg,
+    #292524 0px,
+    #292524 14px,
+    #44403c 14px,
+    #44403c 18px
+  );
+  background-size: 36px 100%;
+  animation: swiftship-conveyor-belt 0.9s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swiftship-conveyor-tread {
+    animation: none;
+  }
+  .swiftship-truck-lane {
+    animation: none;
+    transform: translate3d(10vw, 0, 0);
+  }
+  .swiftship-wheel-spin {
+    animation: none;
+  }
+}
