@@ -47,9 +47,9 @@ export const Modal: React.FC<ModalProps> = ({
       }}
     >
       <div
-        className={`w-full ${SIZE_MAP[size]} rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]`}
+        className={`swiftship-modal-panel w-full ${SIZE_MAP[size]} rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]`}
       >
-        <div className="flex items-start justify-between gap-4 px-6 py-4 border-b border-slate-200 dark:border-slate-800">
+        <div className="swiftship-modal-header flex items-start justify-between gap-4 px-6 py-4 border-b border-slate-200 dark:border-slate-800">
           <div>
             <h2
               id="modal-title"
@@ -70,7 +70,7 @@ export const Modal: React.FC<ModalProps> = ({
             <X className="h-5 w-5" />
           </button>
         </div>
-        <div className="p-6 overflow-y-auto">{children}</div>
+        <div className="swiftship-modal-body p-6 overflow-y-auto">{children}</div>
       </div>
     </div>
   );

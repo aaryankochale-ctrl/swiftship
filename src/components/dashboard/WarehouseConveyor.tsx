@@ -129,7 +129,7 @@ export const WarehouseConveyor: React.FC<WarehouseConveyorProps> = ({
         className="relative overflow-hidden rounded-xl border border-stone-200 dark:border-slate-700 bg-[#FAF9F6] dark:bg-slate-800/50 pt-7 pb-4 px-4"
       >
         {/* Overhead Sorting Stage Markers */}
-        <div className="mb-4 grid grid-cols-4 gap-2 text-center">
+        <div className="swiftship-conveyor-markers mb-4 grid grid-cols-4 gap-2 text-center">
           {WAREHOUSE_ZONES.map((z) => (
             <div
               key={z.key}
@@ -290,7 +290,7 @@ export const WarehouseConveyor: React.FC<WarehouseConveyorProps> = ({
 
       {/* Selected Warehouse Bay Parcel List */}
       <div className="mt-4 rounded-xl border border-stone-200/90 dark:border-slate-800 bg-[#FAF9F6]/70 dark:bg-slate-800/30 p-4">
-        <div className="flex items-center justify-between mb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <p className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-slate-400">
             {activeZoneCfg.title} Bay ({zoneParcels.length})
           </p>

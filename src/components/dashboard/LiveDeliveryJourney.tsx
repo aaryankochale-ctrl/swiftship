@@ -181,7 +181,7 @@ export const LiveDeliveryJourney: React.FC<LiveDeliveryJourneyProps> = ({ db }) 
       {/* Header + Route Selector Tabs */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-5">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <h3 className="font-display text-base sm:text-lg font-bold text-[#1C1917] dark:text-white">
               Live Delivery Journey
             </h3>
@@ -194,7 +194,7 @@ export const LiveDeliveryJourney: React.FC<LiveDeliveryJourneyProps> = ({ db }) 
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-1.5 rounded-xl border border-stone-200 dark:border-slate-700 bg-[#FAF9F6] dark:bg-slate-800/80 p-1">
+        <div className="swiftship-scroll-tabs flex flex-wrap gap-1.5 rounded-xl border border-stone-200 dark:border-slate-700 bg-[#FAF9F6] dark:bg-slate-800/80 p-1">
           {ROUTE_PRESETS.map((route) => {
             const active = route.id === selectedRouteId;
             return (

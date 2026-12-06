@@ -182,3 +182,125 @@
     animation: none;
   }
 }
+
+/* =========================================================
+   Responsive Phone & Tablet Media Queries
+   ========================================================= */
+@media (max-width: 767px) {
+  html,
+  body {
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .swiftship-main-shell {
+    padding-left: max(0.875rem, env(safe-area-inset-left));
+    padding-right: max(0.875rem, env(safe-area-inset-right));
+    padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+  }
+
+  .swiftship-scroll-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .swiftship-scroll-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .swiftship-truck-road {
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+
+  .swiftship-truck-lane {
+    animation-duration: 13s;
+  }
+
+  .swiftship-toast-stack {
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: max(0.75rem, env(safe-area-inset-bottom));
+    max-width: none;
+    width: auto;
+  }
+}
+
+@media (max-width: 639px) {
+  /* Prevent automatic viewport zoom on iOS/Android when focusing form controls */
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  .swiftship-notif-popover {
+    position: fixed;
+    left: 0.75rem;
+    right: 0.75rem;
+    top: 4.25rem;
+    width: auto;
+    max-width: none;
+  }
+
+  .swiftship-modal-panel {
+    max-height: 92dvh;
+    border-radius: 1rem;
+  }
+
+  .swiftship-modal-header,
+  .swiftship-modal-body {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  .swiftship-action-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .swiftship-action-grid > button {
+    justify-content: center;
+    width: 100%;
+    padding-left: 0.625rem;
+    padding-right: 0.625rem;
+    font-size: 0.8125rem;
+  }
+
+  .swiftship-conveyor-markers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.375rem;
+  }
+
+  .swiftship-route-cities {
+    gap: 0.5rem;
+  }
+
+  .swiftship-route-city-name {
+    font-size: 0.95rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .swiftship-pkg-scale {
+    transform: scale(0.84);
+    transform-origin: center center;
+  }
+
+  .swiftship-auth-stage {
+    padding-bottom: 6.5rem;
+  }
+
+  .swiftship-auth-form-wrap {
+    min-height: 0;
+  }
+
+  .swiftship-kpi-value {
+    font-size: 1.5rem;
+    line-height: 2rem;
+  }
+}

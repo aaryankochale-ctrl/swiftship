@@ -171,7 +171,7 @@ export const TrackingPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="inline-flex items-center gap-1 rounded-lg bg-stone-200/70 dark:bg-slate-800 p-1 self-start sm:self-auto">
+        <div className="swiftship-scroll-tabs inline-flex items-center gap-1 rounded-lg bg-stone-200/70 dark:bg-slate-800 p-1 self-stretch sm:self-auto">
           <button
             type="button"
             onClick={() => setViewMode('tracker')}
@@ -304,13 +304,13 @@ export const TrackingPage: React.FC = () => {
                   </div>
 
                   {/* Animated Route Line + Moving Parcel/Truck Marker */}
-                  <div className="px-6 py-6 bg-[#FAF9F6] dark:bg-slate-800/40 border-b border-stone-200/80 dark:border-slate-800">
-                    <div className="flex items-center justify-between gap-4">
+                  <div className="px-4 sm:px-6 py-6 bg-[#FAF9F6] dark:bg-slate-800/40 border-b border-stone-200/80 dark:border-slate-800">
+                    <div className="swiftship-route-cities flex items-center justify-between gap-4">
                       <div>
                         <p className="text-[11px] uppercase tracking-wider text-stone-500 dark:text-slate-400">
                           Origin
                         </p>
-                        <p className="font-display text-lg font-bold text-[#1C1917] dark:text-white mt-0.5">
+                        <p className="swiftship-route-city-name font-display text-lg font-bold text-[#1C1917] dark:text-white mt-0.5">
                           {shipmentBundle.shipment?.sourceCity || 'Mumbai'}
                         </p>
                       </div>
@@ -358,7 +358,7 @@ export const TrackingPage: React.FC = () => {
                         <p className="text-[11px] uppercase tracking-wider text-stone-500 dark:text-slate-400">
                           Destination
                         </p>
-                        <p className="font-display text-lg font-bold text-[#1C1917] dark:text-white mt-0.5">
+                        <p className="swiftship-route-city-name font-display text-lg font-bold text-[#1C1917] dark:text-white mt-0.5">
                           {shipmentBundle.shipment?.destinationCity || 'Pune'}
                         </p>
                       </div>

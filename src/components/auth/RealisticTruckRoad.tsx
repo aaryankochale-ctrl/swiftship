@@ -17,7 +17,7 @@ export const RealisticTruckRoad: React.FC<RealisticTruckRoadProps> = ({
   const [hovered, setHovered] = useState(false);
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 bg-[#FAF9F6] pt-2 pb-4 sm:pb-6 select-none">
+    <div className="swiftship-truck-road pointer-events-none fixed inset-x-0 bottom-0 z-20 bg-[#FAF9F6] pt-2 pb-4 sm:pb-6 select-none">
       <div className="relative h-16 w-full overflow-x-clip overflow-y-visible">
         {/* Thin grey road line */}
         <div className="absolute inset-x-0 bottom-2 h-px bg-stone-300/90" />

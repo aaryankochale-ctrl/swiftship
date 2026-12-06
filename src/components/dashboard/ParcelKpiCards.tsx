@@ -196,7 +196,7 @@ export const ParcelKpiCards: React.FC<ParcelKpiCardsProps> = ({ items, onCardCli
               <p className="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-slate-400">
                 {item.title}
               </p>
-              <p className="mt-2 font-display text-3xl font-bold tracking-tight text-[#1C1917] dark:text-white tabular-nums">
+              <p className="swiftship-kpi-value mt-2 font-display text-3xl font-bold tracking-tight text-[#1C1917] dark:text-white tabular-nums">
                 {formatIndianNumber(item.value)}
               </p>
               <p className="mt-1 text-xs text-stone-500 dark:text-slate-400 truncate">

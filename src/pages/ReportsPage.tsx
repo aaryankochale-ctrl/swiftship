@@ -350,7 +350,7 @@ export const ReportsPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="swiftship-scroll-tabs flex flex-wrap items-center gap-2">
             {(
               [
                 { key: 'couriers', label: 'Couriers' },
@@ -409,7 +409,7 @@ export const ReportsPage: React.FC = () => {
           </table>
         </div>
 
-        <div className="px-5 sm:px-6 py-3.5 border-t border-slate-200/80 dark:border-slate-800 bg-[#F5F7FB]/40 dark:bg-slate-900 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+        <div className="px-5 sm:px-6 py-3.5 border-t border-slate-200/80 dark:border-slate-800 bg-[#F5F7FB]/40 dark:bg-slate-900 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
           <span className="tabular-nums">
             Showing preview of {Math.min(8, reportPayload.rows.length)} / {reportPayload.rows.length}{' '}
             rows ({reportPayload.filename})

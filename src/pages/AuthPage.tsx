@@ -143,7 +143,7 @@ export const AuthPage: React.FC = () => {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="relative min-h-screen w-full overflow-x-hidden bg-[#FAF9F6] text-[#1C1917] flex flex-col items-center justify-center px-4 pt-8 pb-28 sm:px-8">
+      <div className="swiftship-auth-stage relative min-h-screen w-full overflow-x-hidden bg-[#FAF9F6] text-[#1C1917] flex flex-col items-center justify-center px-4 pt-8 pb-28 sm:px-8">
         <AnimatePresence mode="wait">
           {showcaseOpen ? (
             <FeatureShowcase
@@ -218,7 +218,7 @@ export const AuthPage: React.FC = () => {
                       aria-hidden="true"
                       className="mt-2 h-px w-full max-w-[640px] bg-stone-200"
                     />
-                    <p className="mt-3 text-xs font-medium tracking-wide text-stone-500">
+                    <p className="mt-3 px-2 text-center text-xs font-medium tracking-wide text-stone-500">
                       Select a package to open your dispatch portal · Click the truck below to explore features
                     </p>
                   </div>
@@ -279,7 +279,7 @@ export const AuthPage: React.FC = () => {
                     </motion.div>
 
                     {/* Floating Authentication Panel Emerging From Inside the Package */}
-                    <div className="pkg-perspective relative w-full max-w-[430px] min-h-[420px] flex items-center justify-center">
+                    <div className="swiftship-auth-form-wrap pkg-perspective relative w-full max-w-[430px] min-h-[420px] flex items-center justify-center">
                       <AnimatePresence mode="wait">
                         {formVisible && (
                           <motion.div

@@ -37,7 +37,7 @@ export const CardboardPackage: React.FC<CardboardPackageProps> = ({
   const boxScale = isActive ? 1.04 : hovered && !isDimmed ? 1.03 : isDimmed ? 0.9 : 1;
 
   return (
-    <div className="relative flex flex-col items-center select-none">
+    <div className="swiftship-pkg-scale relative flex flex-col items-center select-none">
       {/* Hover "Open Package" Pill Tooltip (only when closed and interactive) */}
       <motion.div
         aria-hidden="true"
