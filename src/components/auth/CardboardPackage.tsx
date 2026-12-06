@@ -8,6 +8,7 @@ interface CardboardPackageProps {
   isOpen: boolean;
   isActive: boolean;
   isDimmed: boolean;
+  disabled?: boolean;
   bobDelay?: number;
   onSelect: () => void;
 }
@@ -17,6 +18,7 @@ export const CardboardPackage: React.FC<CardboardPackageProps> = ({
   isOpen,
   isActive,
   isDimmed,
+  disabled = false,
   bobDelay = 0,
   onSelect,
 }) => {
@@ -38,18 +40,18 @@ export const CardboardPackage: React.FC<CardboardPackageProps> = ({
 
   return (
     <div className="swiftship-pkg-scale relative flex flex-col items-center select-none">
-      {/* Hover "Open Package" Pill Tooltip (only when closed and interactive) */}
+      {/* Hover "Open/Close Package" Pill Tooltip */}
       <motion.div
         aria-hidden="true"
         initial={false}
         animate={{
-          opacity: hovered && !isActive && !isDimmed ? 1 : 0,
-          y: hovered && !isActive && !isDimmed ? -4 : 4,
+          opacity: hovered && !isDimmed && !disabled ? 1 : 0,
+          y: hovered && !isDimmed && !disabled ? -4 : 4,
         }}
         transition={{ duration: 0.18, ease: 'easeOut' }}
         className="pointer-events-none mb-2 rounded-full border border-stone-200 bg-[#1C1917] px-3 py-1 text-[11px] font-medium tracking-wide text-white shadow-sm"
       >
-        Open Package
+        {isActive ? 'Close Package' : 'Open Package'}
       </motion.div>
 
       <button
@@ -59,11 +61,15 @@ export const CardboardPackage: React.FC<CardboardPackageProps> = ({
         onMouseLeave={() => setHovered(false)}
         onFocus={() => setHovered(true)}
         onBlur={() => setHovered(false)}
-        disabled={isActive}
-        aria-label={`Open ${labelTitle} package`}
+        disabled={disabled}
+        aria-label={
+          isActive
+            ? `Close ${labelTitle} package and go back`
+            : `Open ${labelTitle} package`
+        }
         aria-expanded={isOpen}
         className={`group relative pkg-perspective focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C96B2B] focus-visible:ring-offset-8 rounded-xl ${
-          isActive ? 'cursor-default' : 'cursor-pointer'
+          disabled ? 'cursor-wait' : 'cursor-pointer'
         }`}
       >
         {/* Continuous Gentle Floating Bobbing Container (pauses when active/open) */}

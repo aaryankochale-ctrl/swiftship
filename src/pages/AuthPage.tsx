@@ -264,7 +264,8 @@ export const AuthPage: React.FC = () => {
                             isOpen={flapsOpen}
                             isActive={true}
                             isDimmed={false}
-                            onSelect={() => {}}
+                            disabled={isTransitioning}
+                            onSelect={handleClosePackage}
                           />
                         </motion.div>
                       </AnimatePresence>
@@ -273,8 +274,8 @@ export const AuthPage: React.FC = () => {
                         aria-hidden="true"
                         className="mt-1 h-px w-64 bg-stone-200"
                       />
-                      <span className="mt-2 font-mono text-[11px] uppercase tracking-wider text-stone-500">
-                        {selectedPkg === 'login' ? 'Package 01 · Login' : 'Package 02 · Sign Up'}
+                      <span className="mt-2 font-mono text-[11px] uppercase tracking-wider text-stone-500 text-center">
+                        {selectedPkg === 'login' ? 'Package 01 · Login' : 'Package 02 · Sign Up'} · Click box to close
                       </span>
                     </motion.div>
 
