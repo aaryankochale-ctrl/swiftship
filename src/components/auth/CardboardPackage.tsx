@@ -40,20 +40,6 @@ export const CardboardPackage: React.FC<CardboardPackageProps> = ({
 
   return (
     <div className="swiftship-pkg-scale relative flex flex-col items-center select-none">
-      {/* Hover "Open/Close Package" Pill Tooltip */}
-      <motion.div
-        aria-hidden="true"
-        initial={false}
-        animate={{
-          opacity: hovered && !isDimmed && !disabled ? 1 : 0,
-          y: hovered && !isDimmed && !disabled ? -4 : 4,
-        }}
-        transition={{ duration: 0.18, ease: 'easeOut' }}
-        className="pointer-events-none mb-2 rounded-full border border-stone-200 bg-[#1C1917] px-3 py-1 text-[11px] font-medium tracking-wide text-white shadow-sm"
-      >
-        {isActive ? 'Close Package' : 'Open Package'}
-      </motion.div>
-
       <button
         type="button"
         onClick={onSelect}

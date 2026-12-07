@@ -213,12 +213,7 @@ export const AuthPage: React.FC = () => {
                       />
                     </div>
 
-                    {/* Subtle horizontal delivery path underneath the packages */}
-                    <div
-                      aria-hidden="true"
-                      className="mt-2 h-px w-full max-w-[640px] bg-stone-200"
-                    />
-                    <p className="mt-3 px-2 text-center text-xs font-medium tracking-wide text-stone-500">
+                    <p className="mt-4 px-2 text-center text-xs font-medium tracking-wide text-stone-500">
                       Select a package to open your dispatch portal · Click the truck below to explore features
                     </p>
                   </div>

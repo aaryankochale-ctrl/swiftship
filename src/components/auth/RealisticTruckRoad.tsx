@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 
 interface RealisticTruckRoadProps {
   paused: boolean;
@@ -14,8 +14,6 @@ export const RealisticTruckRoad: React.FC<RealisticTruckRoadProps> = ({
   paused,
   onTruckClick,
 }) => {
-  const [hovered, setHovered] = useState(false);
-
   return (
     <div className="swiftship-truck-road pointer-events-none fixed inset-x-0 bottom-0 z-20 bg-[#FAF9F6] pt-2 pb-4 sm:pb-6 select-none">
       <div className="relative h-16 w-full overflow-x-clip overflow-y-visible">
@@ -31,26 +29,10 @@ export const RealisticTruckRoad: React.FC<RealisticTruckRoadProps> = ({
           <button
             type="button"
             onClick={onTruckClick}
-            onMouseEnter={() => setHovered(true)}
-            onMouseLeave={() => setHovered(false)}
-            onFocus={() => setHovered(true)}
-            onBlur={() => setHovered(false)}
             aria-label="Click to Explore SwiftShip"
             aria-expanded={paused}
             className="pointer-events-auto group relative block cursor-pointer rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C96B2B] focus-visible:ring-offset-4"
           >
-            {/* Hover / Focus Tooltip */}
-            <span
-              role="tooltip"
-              className={`pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md border border-stone-200 bg-[#1C1917] px-2.5 py-1 text-[11px] font-medium text-white shadow-sm transition-all duration-150 ${
-                hovered || paused
-                  ? 'opacity-100 translate-y-0'
-                  : 'opacity-0 translate-y-1'
-              }`}
-            >
-              {paused ? 'Exploring SwiftShip (Click to Resume)' : 'Click to Explore SwiftShip'}
-            </span>
-
             <svg
               width="128"
               height="54"
