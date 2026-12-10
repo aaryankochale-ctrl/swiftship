@@ -18,6 +18,7 @@ import {
   MapPin,
   X,
   LogOut,
+  ExternalLink,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { SIDEBAR_NAV_ITEMS } from './Sidebar';
@@ -471,6 +472,17 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenMobileMenu }) => {
                 Export Couriers CSV
               </button>
               <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+              <button
+                type="button"
+                onClick={() => {
+                  navigate('/landing');
+                  setProfileOpen(false);
+                }}
+                className="w-full flex items-center gap-2.5 px-4 py-2 text-sm text-slate-600 dark:text-slate-300 hover:bg-[#F5F7FB] dark:hover:bg-slate-800 transition-colors"
+              >
+                <ExternalLink className="h-4 w-4 text-slate-400" />
+                View Landing Page
+              </button>
               <button
                 type="button"
                 onClick={() => {

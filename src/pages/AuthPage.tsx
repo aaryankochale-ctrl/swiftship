@@ -143,7 +143,16 @@ export const AuthPage: React.FC = () => {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="swiftship-auth-stage relative min-h-screen w-full overflow-x-hidden bg-[#FAF9F6] text-[#1C1917] flex flex-col items-center justify-center px-4 pt-8 pb-28 sm:px-8">
+      <div className="swiftship-auth-stage relative min-h-screen w-full overflow-x-hidden bg-[#FAF9F6] text-[#1C1917] flex flex-col items-center justify-center px-4 pt-14 pb-28 sm:px-8">
+        <button
+          type="button"
+          onClick={() => navigate('/landing')}
+          className="fixed left-4 top-4 z-30 inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white/95 px-3.5 py-1.5 text-xs font-medium text-stone-700 shadow-xs hover:border-stone-300 hover:bg-stone-50 hover:text-[#1C1917] transition-colors"
+        >
+          <ArrowLeft className="h-3.5 w-3.5 text-[#C96B2B]" />
+          <span>Back to Landing</span>
+        </button>
+
         <AnimatePresence mode="wait">
           {showcaseOpen ? (
             <FeatureShowcase

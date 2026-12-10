@@ -2,6 +2,7 @@ import { HashRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { AppProvider, useApp } from './context/AppContext';
 import { AppLayout } from './components/layout/AppLayout';
 import { AuthPage } from './pages/AuthPage';
+import { LandingPage } from './pages/LandingPage';
 import { DashboardPage } from './pages/DashboardPage';
 import {
   BranchesPage,
@@ -38,17 +39,29 @@ function PublicAuthRoute() {
   return <AuthPage />;
 }
 
+function HomeGate() {
+  const { auth } = useApp();
+  if (!auth.isAuthenticated) {
+    return <LandingPage />;
+  }
+  return <AppLayout />;
+}
+
 export default function App() {
   return (
     <AppProvider>
       <HashRouter>
         <Routes>
+          <Route path="/landing" element={<LandingPage />} />
           <Route path="/login" element={<PublicAuthRoute />} />
           <Route path="/signup" element={<PublicAuthRoute />} />
 
+          <Route path="/" element={<HomeGate />}>
+            <Route index element={<DashboardPage />} />
+          </Route>
+
           <Route element={<ProtectedRoutes />}>
             <Route element={<AppLayout />}>
-              <Route path="/" element={<DashboardPage />} />
               <Route path="/customers" element={<CustomersPage />} />
               <Route path="/employees" element={<EmployeesPage />} />
               <Route path="/branches" element={<BranchesPage />} />
