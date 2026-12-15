@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Check, Loader2 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { AuthField } from './AuthField';
+import { GoogleSignInButton } from './GoogleSignInButton';
 import { SwiftShipLogo } from './SwiftShipLogo';
 
 interface LoginFormProps {
@@ -237,6 +238,32 @@ export const LoginForm: React.FC<LoginFormProps> = ({
             {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
             <span>{submitting ? 'Signing in...' : 'LOGIN'}</span>
           </button>
+
+          <div className="relative py-2">
+            <div className="absolute inset-0 flex items-center" aria-hidden="true">
+              <div className="w-full border-t border-neutral-200" />
+            </div>
+            <div className="relative flex justify-center text-[11px] uppercase tracking-wider">
+              <span className="bg-white px-2.5 font-mono text-neutral-400">or</span>
+            </div>
+          </div>
+
+          <GoogleSignInButton
+            mode="signin"
+            rememberMe={rememberMe}
+            onSuccess={() => {
+              setErrors({});
+              setSuccessMsg('Google account verified. Opening your SwiftShip dashboard...');
+              window.setTimeout(() => {
+                onSuccessRedirect();
+              }, 350);
+            }}
+            onError={(msg) => {
+              setSuccessMsg('');
+              setErrors({ form: msg });
+              addToast('Google Sign-In Issue', msg, 'error');
+            }}
+          />
         </form>
       )}
 

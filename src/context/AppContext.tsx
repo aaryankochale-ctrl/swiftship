@@ -27,6 +27,7 @@ const STORAGE_KEYS = {
 
 interface StoredAccount extends AuthUser {
   password: string;
+  authProvider?: 'local' | 'google';
 }
 
 const DEFAULT_DEMO_ACCOUNTS: StoredAccount[] = [
@@ -74,6 +75,14 @@ interface AppContextValue {
   toasts: ToastMessage[];
   auth: AuthSession;
   login: (params: { email: string; password: string; rememberMe: boolean }) => AuthResult;
+  loginWithGoogle: (params: {
+    sub: string;
+    email: string;
+    name: string;
+    picture?: string;
+    emailVerified: boolean;
+    rememberMe?: boolean;
+  }) => AuthResult;
   signup: (params: {
     fullName: string;
     email: string;
@@ -358,6 +367,126 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [addToast, persistAuthSession, settings.profile.phone]
   );
 
+  const loginWithGoogle = useCallback(
+    ({
+      sub,
+      email,
+      name,
+      picture,
+      emailVerified,
+      rememberMe = true,
+    }: {
+      sub: string;
+      email: string;
+      name: string;
+      picture?: string;
+      emailVerified: boolean;
+      rememberMe?: boolean;
+    }): AuthResult => {
+      if (!emailVerified) {
+        return {
+          ok: false,
+          error: 'Google account email must be verified before signing in.',
+        };
+      }
+      const cleanSub = sub.trim();
+      const normalizedEmail = email.trim().toLowerCase();
+      if (!cleanSub || !normalizedEmail) {
+        return {
+          ok: false,
+          error: 'Incomplete Google account profile returned.',
+        };
+      }
+
+      const accounts = loadFromStorage<StoredAccount[]>(STORAGE_KEYS.USERS, DEFAULT_DEMO_ACCOUNTS);
+      let matched = accounts.find((acc) => acc.googleSub && acc.googleSub === cleanSub);
+
+      if (!matched) {
+        const emailMatch = accounts.find((acc) => acc.email.toLowerCase() === normalizedEmail);
+        if (emailMatch) {
+          if (emailMatch.googleSub && emailMatch.googleSub !== cleanSub) {
+            return {
+              ok: false,
+              error: 'This email is already linked to a different Google account.',
+            };
+          }
+          // Link verified Google sub to existing local email account
+          matched = {
+            ...emailMatch,
+            googleSub: cleanSub,
+            name: emailMatch.name || name.trim(),
+            avatarUrl: picture || emailMatch.avatarUrl,
+          };
+          const updatedAccounts = accounts.map((acc) =>
+            acc.email.toLowerCase() === normalizedEmail ? matched! : acc
+          );
+          try {
+            localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(updatedAccounts));
+          } catch {
+            // Ignore quota errors
+          }
+        } else {
+          matched = {
+            name: name.trim() || 'SwiftShip Operator',
+            email: normalizedEmail,
+            phone: settings.profile.phone,
+            role: 'Logistics Coordinator',
+            password: '',
+            googleSub: cleanSub,
+            avatarUrl: picture,
+            authProvider: 'google',
+          };
+          try {
+            localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify([...accounts, matched]));
+          } catch {
+            // Ignore quota errors
+          }
+        }
+      } else if (picture && matched.avatarUrl !== picture) {
+        matched = { ...matched, avatarUrl: picture };
+        const updatedAccounts = accounts.map((acc) =>
+          acc.googleSub === cleanSub ? matched! : acc
+        );
+        try {
+          localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(updatedAccounts));
+        } catch {
+          // Ignore quota errors
+        }
+      }
+
+      const user: AuthUser = {
+        name: matched.name,
+        email: matched.email,
+        phone: matched.phone,
+        role: matched.role,
+        googleSub: matched.googleSub,
+        avatarUrl: matched.avatarUrl,
+      };
+
+      const nextSession: AuthSession = {
+        isAuthenticated: true,
+        user,
+        rememberMe,
+      };
+      setAuth(nextSession);
+      persistAuthSession(nextSession);
+      setSettings((prev) => ({
+        ...prev,
+        profile: {
+          ...prev.profile,
+          name: user.name,
+          email: user.email,
+          phone: user.phone || prev.profile.phone,
+          role: user.role,
+          avatarUrl: user.avatarUrl || prev.profile.avatarUrl,
+        },
+      }));
+      addToast('Google Sign-In Successful', `Signed in to SwiftShip as ${user.name}.`, 'success');
+      return { ok: true };
+    },
+    [addToast, persistAuthSession, settings.profile.phone]
+  );
+
   const signup = useCallback(
     ({
       fullName,
@@ -440,6 +569,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         toasts,
         auth,
         login,
+        loginWithGoogle,
         signup,
         logout,
         addRecord,

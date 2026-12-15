@@ -226,6 +226,8 @@ export interface AuthUser {
   email: string;
   phone: string;
   role: string;
+  googleSub?: string;
+  avatarUrl?: string;
 }
 
 export interface AuthSession {

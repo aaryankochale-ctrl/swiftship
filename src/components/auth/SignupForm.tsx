@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Check, Loader2 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { AuthField } from './AuthField';
+import { GoogleSignInButton } from './GoogleSignInButton';
 import { SwiftShipLogo } from './SwiftShipLogo';
 
 interface SignupFormProps {
@@ -25,7 +26,7 @@ export const SignupForm: React.FC<SignupFormProps> = ({
   onSwitchToLogin,
   onSuccessRedirect,
 }) => {
-  const { signup } = useApp();
+  const { signup, addToast } = useApp();
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -244,6 +245,32 @@ export const SignupForm: React.FC<SignupFormProps> = ({
           {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
           <span>{submitting ? 'Creating account...' : 'CREATE ACCOUNT'}</span>
         </button>
+
+        <div className="relative py-1.5">
+          <div className="absolute inset-0 flex items-center" aria-hidden="true">
+            <div className="w-full border-t border-neutral-200" />
+          </div>
+          <div className="relative flex justify-center text-[11px] uppercase tracking-wider">
+            <span className="bg-white px-2.5 font-mono text-neutral-400">or</span>
+          </div>
+        </div>
+
+        <GoogleSignInButton
+          mode="signup"
+          rememberMe={true}
+          onSuccess={() => {
+            setErrors({});
+            setSuccessMsg('Google account connected! Entering SwiftShip...');
+            window.setTimeout(() => {
+              onSuccessRedirect();
+            }, 350);
+          }}
+          onError={(msg) => {
+            setSuccessMsg('');
+            setErrors({ form: msg });
+            addToast('Google Sign-Up Issue', msg, 'error');
+          }}
+        />
       </form>
 
       <p className="mt-5 border-t border-neutral-100 pt-4 text-center text-xs text-neutral-500">
