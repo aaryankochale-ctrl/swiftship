@@ -244,7 +244,7 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
   }
 
   return (
-    <div className="w-full">
+    <div className="relative w-full min-h-[44px]">
       {loading && (
         <div className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-neutral-200 bg-neutral-50 text-xs text-neutral-500">
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -260,7 +260,9 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
 
       <div
         ref={buttonContainerRef}
-        className={`flex w-full justify-center overflow-hidden ${loading || scriptError ? 'hidden' : ''}`}
+        className={`flex w-full justify-center overflow-hidden ${
+          scriptError ? 'hidden' : loading ? 'opacity-0 h-0 pointer-events-none' : 'opacity-100'
+        }`}
       />
     </div>
   );
