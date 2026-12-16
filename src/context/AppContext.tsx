@@ -15,6 +15,13 @@ import {
   INITIAL_NOTIFICATIONS,
   INITIAL_SETTINGS,
 } from '../data/seedData';
+import {
+  ApiError,
+  authApi,
+  courierApi,
+  isBackendEnabled,
+  mapApiUserToAuthUser,
+} from '../services/api';
 
 const STORAGE_KEYS = {
   DB: 'swiftship_db_v1',
@@ -74,21 +81,27 @@ interface AppContextValue {
   settings: AppSettings;
   toasts: ToastMessage[];
   auth: AuthSession;
-  login: (params: { email: string; password: string; rememberMe: boolean }) => AuthResult;
-  loginWithGoogle: (params: {
-    sub: string;
+  login: (params: {
     email: string;
-    name: string;
+    password: string;
+    rememberMe: boolean;
+  }) => Promise<AuthResult> | AuthResult;
+  loginWithGoogle: (params: {
+    accessToken?: string;
+    idToken?: string;
+    sub?: string;
+    email?: string;
+    name?: string;
     picture?: string;
-    emailVerified: boolean;
+    emailVerified?: boolean;
     rememberMe?: boolean;
-  }) => AuthResult;
+  }) => Promise<AuthResult> | AuthResult;
   signup: (params: {
     fullName: string;
     email: string;
     phone: string;
     password: string;
-  }) => AuthResult;
+  }) => Promise<AuthResult> | AuthResult;
   logout: () => void;
   addRecord: <K extends TableKey>(
     table: K,
@@ -176,6 +189,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [settings.theme]);
 
+  // Restore Django JWT session from HttpOnly refresh cookie & sync MySQL state when backend enabled
+  useEffect(() => {
+    if (!isBackendEnabled()) return;
+    let active = true;
+    void (async () => {
+      const user = await authApi.refreshSession();
+      if (!active || !user) return;
+      const nextSession: AuthSession = { isAuthenticated: true, user, rememberMe: true };
+      setAuth(nextSession);
+      try {
+        const remoteDb = await courierApi.bootstrap();
+        if (active) setDb(remoteDb);
+      } catch {
+        // Keep local cache if bootstrap fails transiently
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
@@ -221,6 +255,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       record: DatabaseState[K][number],
       activityTitle?: string
     ) => {
+      if (isBackendEnabled()) {
+        void (async () => {
+          try {
+            const saved = await courierApi.create(table, record as unknown as Record<string, unknown>);
+            setDb((prev) => ({
+              ...prev,
+              [table]: [saved as DatabaseState[K][number], ...prev[table].filter((i) => i.id !== saved.id)],
+            }));
+            const title = activityTitle || `Added ${saved.id} to ${table}`;
+            logActivity(title, `Record ${saved.id} saved to MySQL`, mapTableToCategory(table));
+            addToast('Record Added', `${saved.id} saved to MySQL database.`, 'success');
+          } catch (err: unknown) {
+            const msg = err instanceof ApiError ? err.message : `Unable to save ${record.id}.`;
+            addToast('Save Failed', msg, 'error');
+          }
+        })();
+        return;
+      }
+
       setDb((prev) => ({
         ...prev,
         [table]: [record, ...prev[table]],
@@ -239,6 +292,31 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       updated: DatabaseState[K][number],
       activityTitle?: string
     ) => {
+      if (isBackendEnabled()) {
+        void (async () => {
+          try {
+            const saved = await courierApi.update(
+              table,
+              id,
+              updated as unknown as Record<string, unknown>
+            );
+            setDb((prev) => ({
+              ...prev,
+              [table]: prev[table].map((item) =>
+                item.id === id ? (saved as DatabaseState[K][number]) : item
+              ),
+            }));
+            const title = activityTitle || `Updated ${id}`;
+            logActivity(title, `Modified record ${id} in MySQL`, mapTableToCategory(table));
+            addToast('Record Updated', `Changes to ${id} saved to MySQL.`, 'success');
+          } catch (err: unknown) {
+            const msg = err instanceof ApiError ? err.message : `Unable to update ${id}.`;
+            addToast('Update Failed', msg, 'error');
+          }
+        })();
+        return;
+      }
+
       setDb((prev) => ({
         ...prev,
         [table]: prev[table].map((item) => (item.id === id ? updated : item)),
@@ -252,6 +330,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const deleteRecord = useCallback(
     <K extends TableKey>(table: K, id: string, activityTitle?: string) => {
+      if (isBackendEnabled()) {
+        void (async () => {
+          try {
+            await courierApi.remove(table, id);
+            setDb((prev) => ({
+              ...prev,
+              [table]: prev[table].filter((item) => item.id !== id),
+            }));
+            const title = activityTitle || `Deleted ${id}`;
+            logActivity(title, `Removed record ${id} from MySQL`, mapTableToCategory(table));
+            addToast('Record Deleted', `${id} removed from MySQL.`, 'info');
+          } catch (err: unknown) {
+            const msg = err instanceof ApiError ? err.message : `Unable to delete ${id}.`;
+            addToast('Delete Failed', msg, 'error');
+          }
+        })();
+        return;
+      }
+
       setDb((prev) => ({
         ...prev,
         [table]: prev[table].filter((item) => item.id !== id),
@@ -303,7 +400,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, []);
 
   const login = useCallback(
-    ({
+    async ({
       email,
       password,
       rememberMe,
@@ -311,8 +408,44 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       email: string;
       password: string;
       rememberMe: boolean;
-    }): AuthResult => {
+    }): Promise<AuthResult> => {
       const normalizedEmail = email.trim().toLowerCase();
+
+      if (isBackendEnabled()) {
+        try {
+          const authData = await authApi.login({ email: normalizedEmail, password, rememberMe });
+          const user = mapApiUserToAuthUser(authData.user);
+          const nextSession: AuthSession = { isAuthenticated: true, user, rememberMe };
+          setAuth(nextSession);
+          persistAuthSession(nextSession);
+          setSettings((prev) => ({
+            ...prev,
+            profile: {
+              ...prev.profile,
+              name: user.name,
+              email: user.email,
+              phone: user.phone || prev.profile.phone,
+              role: user.role,
+              branch: user.branch || prev.profile.branch,
+              avatarUrl: user.avatarUrl || prev.profile.avatarUrl,
+            },
+          }));
+          try {
+            const remoteDb = await courierApi.bootstrap();
+            setDb(remoteDb);
+          } catch {
+            // Non-blocking if initial sync is empty
+          }
+          addToast('Welcome Back', `Signed in to SwiftShip as ${user.name}.`, 'success');
+          return { ok: true };
+        } catch (err: unknown) {
+          return {
+            ok: false,
+            error: err instanceof ApiError ? err.message : 'Unable to reach SwiftShip backend.',
+          };
+        }
+      }
+
       const accounts = loadFromStorage<StoredAccount[]>(STORAGE_KEYS.USERS, DEFAULT_DEMO_ACCOUNTS);
       const matched = accounts.find((acc) => acc.email.toLowerCase() === normalizedEmail);
 
@@ -368,21 +501,64 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const loginWithGoogle = useCallback(
-    ({
-      sub,
-      email,
-      name,
+    async ({
+      accessToken,
+      idToken,
+      sub = '',
+      email = '',
+      name = '',
       picture,
-      emailVerified,
+      emailVerified = false,
       rememberMe = true,
     }: {
-      sub: string;
-      email: string;
-      name: string;
+      accessToken?: string;
+      idToken?: string;
+      sub?: string;
+      email?: string;
+      name?: string;
       picture?: string;
-      emailVerified: boolean;
+      emailVerified?: boolean;
       rememberMe?: boolean;
-    }): AuthResult => {
+    }): Promise<AuthResult> => {
+      if (isBackendEnabled()) {
+        try {
+          const authData = await authApi.googleSignIn({
+            access_token: accessToken,
+            id_token: idToken,
+            remember_me: rememberMe,
+          });
+          const user = mapApiUserToAuthUser(authData.user);
+          const nextSession: AuthSession = { isAuthenticated: true, user, rememberMe };
+          setAuth(nextSession);
+          persistAuthSession(nextSession);
+          setSettings((prev) => ({
+            ...prev,
+            profile: {
+              ...prev.profile,
+              name: user.name,
+              email: user.email,
+              phone: user.phone || prev.profile.phone,
+              role: user.role,
+              branch: user.branch || prev.profile.branch,
+              avatarUrl: user.avatarUrl || prev.profile.avatarUrl,
+            },
+          }));
+          try {
+            const remoteDb = await courierApi.bootstrap();
+            setDb(remoteDb);
+          } catch {
+            // Non-blocking
+          }
+          addToast('Google Sign-In Successful', `Signed in to SwiftShip as ${user.name}.`, 'success');
+          return { ok: true };
+        } catch (err: unknown) {
+          return {
+            ok: false,
+            error: err instanceof ApiError ? err.message : 'Google authentication failed on server.',
+          };
+        }
+      }
+
       if (!emailVerified) {
         return {
           ok: false,
@@ -488,7 +664,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const signup = useCallback(
-    ({
+    async ({
       fullName,
       email,
       phone,
@@ -498,8 +674,49 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       email: string;
       phone: string;
       password: string;
-    }): AuthResult => {
+    }): Promise<AuthResult> => {
       const normalizedEmail = email.trim().toLowerCase();
+
+      if (isBackendEnabled()) {
+        try {
+          const authData = await authApi.register({
+            fullName: fullName.trim(),
+            email: normalizedEmail,
+            phone: phone.trim(),
+            password,
+            confirmPassword: password,
+          });
+          const user = mapApiUserToAuthUser(authData.user);
+          const nextSession: AuthSession = { isAuthenticated: true, user, rememberMe: true };
+          setAuth(nextSession);
+          persistAuthSession(nextSession);
+          setSettings((prev) => ({
+            ...prev,
+            profile: {
+              ...prev.profile,
+              name: user.name,
+              email: user.email,
+              phone: user.phone || prev.profile.phone,
+              role: user.role,
+              branch: user.branch || prev.profile.branch,
+            },
+          }));
+          try {
+            const remoteDb = await courierApi.bootstrap();
+            setDb(remoteDb);
+          } catch {
+            // Non-blocking
+          }
+          addToast('Account Created', `Your SwiftShip workspace is ready, ${user.name}.`, 'success');
+          return { ok: true };
+        } catch (err: unknown) {
+          return {
+            ok: false,
+            error: err instanceof ApiError ? err.message : 'Unable to register account on server.',
+          };
+        }
+      }
+
       const accounts = loadFromStorage<StoredAccount[]>(STORAGE_KEYS.USERS, DEFAULT_DEMO_ACCOUNTS);
       if (accounts.some((acc) => acc.email.toLowerCase() === normalizedEmail)) {
         return {
@@ -553,6 +770,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const logout = useCallback(() => {
+    if (isBackendEnabled()) {
+      void authApi.logout();
+    }
     const emptySession: AuthSession = { isAuthenticated: false, user: null, rememberMe: false };
     setAuth(emptySession);
     persistAuthSession(emptySession);

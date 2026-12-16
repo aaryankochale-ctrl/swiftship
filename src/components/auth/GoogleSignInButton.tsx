@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { isBackendEnabled } from '../../services/api';
 
 interface GoogleTokenResponse {
   access_token?: string;
@@ -166,30 +167,38 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
             }
 
             try {
-              const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-                headers: {
-                  Authorization: `Bearer ${tokenResponse.access_token}`,
-                },
-              });
-              if (!res.ok) {
-                throw new Error('Failed to fetch Google user profile.');
-              }
-              const profile = (await res.json()) as GoogleUserInfo;
-              if (!profile.sub || !profile.email) {
-                throw new Error('Incomplete Google account profile.');
-              }
+              let authResult;
+              if (isBackendEnabled()) {
+                authResult = await callbacksRef.current.loginWithGoogle({
+                  accessToken: tokenResponse.access_token,
+                  rememberMe: callbacksRef.current.rememberMe,
+                });
+              } else {
+                const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+                  headers: {
+                    Authorization: `Bearer ${tokenResponse.access_token}`,
+                  },
+                });
+                if (!res.ok) {
+                  throw new Error('Failed to fetch Google user profile.');
+                }
+                const profile = (await res.json()) as GoogleUserInfo;
+                if (!profile.sub || !profile.email) {
+                  throw new Error('Incomplete Google account profile.');
+                }
 
-              const authResult = callbacksRef.current.loginWithGoogle({
-                sub: profile.sub,
-                email: profile.email,
-                name:
-                  profile.name ||
-                  `${profile.given_name || ''} ${profile.family_name || ''}`.trim() ||
-                  'SwiftShip User',
-                picture: profile.picture,
-                emailVerified: Boolean(profile.email_verified),
-                rememberMe: callbacksRef.current.rememberMe,
-              });
+                authResult = await callbacksRef.current.loginWithGoogle({
+                  sub: profile.sub,
+                  email: profile.email,
+                  name:
+                    profile.name ||
+                    `${profile.given_name || ''} ${profile.family_name || ''}`.trim() ||
+                    'SwiftShip User',
+                  picture: profile.picture,
+                  emailVerified: Boolean(profile.email_verified),
+                  rememberMe: callbacksRef.current.rememberMe,
+                });
+              }
 
               setSubmitting(false);
               if (!authResult.ok) {

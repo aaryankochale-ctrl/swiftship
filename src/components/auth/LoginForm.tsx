@@ -55,8 +55,8 @@ export const LoginForm: React.FC<LoginFormProps> = ({
     if (!validate()) return;
 
     setSubmitting(true);
-    window.setTimeout(() => {
-      const result = login({ email, password, rememberMe });
+    window.setTimeout(async () => {
+      const result = await login({ email, password, rememberMe });
       if (!result.ok) {
         setSubmitting(false);
         setErrors({ form: result.error || 'Unable to sign in.' });
@@ -66,7 +66,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
       window.setTimeout(() => {
         onSuccessRedirect();
       }, 450);
-    }, 380);
+    }, 220);
   };
 
   const handleSendRecovery = (e: React.FormEvent) => {

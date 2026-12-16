@@ -222,12 +222,16 @@ export interface ToastMessage {
 }
 
 export interface AuthUser {
+  id?: string;
   name: string;
   email: string;
   phone: string;
   role: string;
+  branch?: string;
   googleSub?: string;
   avatarUrl?: string;
+  authProvider?: 'local' | 'google';
+  emailVerified?: boolean;
 }
 
 export interface AuthSession {

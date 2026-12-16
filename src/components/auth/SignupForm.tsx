@@ -77,8 +77,8 @@ export const SignupForm: React.FC<SignupFormProps> = ({
     if (!validate()) return;
 
     setSubmitting(true);
-    window.setTimeout(() => {
-      const result = signup({ fullName, email, phone, password });
+    window.setTimeout(async () => {
+      const result = await signup({ fullName, email, phone, password });
       if (!result.ok) {
         setSubmitting(false);
         setErrors({ form: result.error });
@@ -88,7 +88,7 @@ export const SignupForm: React.FC<SignupFormProps> = ({
       window.setTimeout(() => {
         onSuccessRedirect();
       }, 450);
-    }, 380);
+    }, 220);
   };
 
   return (
