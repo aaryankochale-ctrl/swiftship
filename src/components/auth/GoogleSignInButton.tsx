@@ -2,14 +2,22 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 
-interface GoogleCredentialResponse {
-  credential?: string;
-  select_by?: string;
+interface GoogleTokenResponse {
+  access_token?: string;
+  error?: string;
+  error_description?: string;
 }
 
-interface GoogleIdPayload {
-  iss?: string;
-  aud?: string;
+interface GoogleTokenClientError {
+  type?: string;
+  message?: string;
+}
+
+interface GoogleTokenClient {
+  requestAccessToken: (overrideConfig?: { prompt?: string }) => void;
+}
+
+interface GoogleUserInfo {
   sub?: string;
   email?: string;
   email_verified?: boolean;
@@ -17,36 +25,21 @@ interface GoogleIdPayload {
   given_name?: string;
   family_name?: string;
   picture?: string;
-  exp?: number;
-}
-
-interface GoogleAccountsId {
-  initialize: (config: {
-    client_id: string;
-    callback: (response: GoogleCredentialResponse) => void;
-    auto_select?: boolean;
-    cancel_on_tap_outside?: boolean;
-  }) => void;
-  renderButton: (
-    parent: HTMLElement,
-    options: {
-      theme?: 'outline' | 'filled_blue' | 'filled_black';
-      size?: 'large' | 'medium' | 'small';
-      type?: 'standard' | 'icon';
-      shape?: 'rectangular' | 'pill' | 'circle' | 'square';
-      text?: 'signin_with' | 'signup_with' | 'continue_with' | 'signin';
-      width?: number;
-      logo_alignment?: 'left' | 'center';
-    }
-  ) => void;
-  cancel?: () => void;
 }
 
 declare global {
   interface Window {
     google?: {
       accounts?: {
-        id?: GoogleAccountsId;
+        oauth2?: {
+          initTokenClient: (config: {
+            client_id: string;
+            scope: string;
+            prompt?: string;
+            callback: (response: GoogleTokenResponse) => void;
+            error_callback?: (error: GoogleTokenClientError) => void;
+          }) => GoogleTokenClient;
+        };
       };
     };
   }
@@ -59,7 +52,7 @@ function loadGoogleIdentityScript(): Promise<void> {
   if (typeof window === 'undefined') {
     return Promise.reject(new Error('Window unavailable'));
   }
-  if (window.google?.accounts?.id) {
+  if (window.google?.accounts?.oauth2) {
     return Promise.resolve();
   }
   if (gisLoadPromise) {
@@ -71,11 +64,19 @@ function loadGoogleIdentityScript(): Promise<void> {
       `script[src="${GIS_SCRIPT_SRC}"]`
     );
     if (existing) {
+      if (window.google?.accounts?.oauth2) {
+        resolve();
+        return;
+      }
       existing.addEventListener('load', () => resolve(), { once: true });
-      existing.addEventListener('error', () => {
-        gisLoadPromise = null;
-        reject(new Error('Failed to load Google Sign-In script.'));
-      }, { once: true });
+      existing.addEventListener(
+        'error',
+        () => {
+          gisLoadPromise = null;
+          reject(new Error('Failed to load Google Sign-In script.'));
+        },
+        { once: true }
+      );
       return;
     }
 
@@ -94,19 +95,6 @@ function loadGoogleIdentityScript(): Promise<void> {
   return gisLoadPromise;
 }
 
-function decodeGoogleJwtPayload(token: string): GoogleIdPayload {
-  const parts = token.split('.');
-  if (parts.length !== 3) {
-    throw new Error('Malformed Google credential token.');
-  }
-  const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
-  const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
-  const binary = atob(padded);
-  const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
-  const json = new TextDecoder().decode(bytes);
-  return JSON.parse(json) as GoogleIdPayload;
-}
-
 interface GoogleSignInButtonProps {
   mode: 'signin' | 'signup';
   rememberMe?: boolean;
@@ -121,8 +109,9 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
   onError,
 }) => {
   const { loginWithGoogle } = useApp();
-  const buttonContainerRef = useRef<HTMLDivElement>(null);
-  const [loading, setLoading] = useState(true);
+  const tokenClientRef = useRef<GoogleTokenClient | null>(null);
+  const [ready, setReady] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [scriptError, setScriptError] = useState('');
 
   const rawClientId = String(import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '').trim();
@@ -131,108 +120,104 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
     rawClientId !== 'CHANGE_ME' &&
     !rawClientId.startsWith('YOUR_GOOGLE_CLIENT_ID');
 
-  // Keep latest callbacks in refs so GIS initialize doesn't re-run unnecessarily
   const callbacksRef = useRef({ loginWithGoogle, onSuccess, onError, rememberMe });
   callbacksRef.current = { loginWithGoogle, onSuccess, onError, rememberMe };
 
   useEffect(() => {
     if (!isConfigured) {
-      setLoading(false);
+      setReady(false);
       return;
     }
 
     let cancelled = false;
-    setLoading(true);
     setScriptError('');
 
     loadGoogleIdentityScript()
       .then(() => {
         if (cancelled) return;
-        const gsi = window.google?.accounts?.id;
-        const container = buttonContainerRef.current;
-        if (!gsi || !container) {
+        const oauth2 = window.google?.accounts?.oauth2;
+        if (!oauth2) {
           setScriptError('Google Sign-In could not initialize.');
-          setLoading(false);
           return;
         }
 
-        gsi.initialize({
+        tokenClientRef.current = oauth2.initTokenClient({
           client_id: rawClientId,
-          cancel_on_tap_outside: true,
-          callback: (response) => {
-            if (!response.credential) {
-              callbacksRef.current.onError('Google sign-in was cancelled or returned no token.');
+          scope: 'openid email profile',
+          prompt: 'select_account',
+          error_callback: (err) => {
+            setSubmitting(false);
+            if (err?.type === 'popup_closed') {
               return;
             }
+            callbacksRef.current.onError(
+              err?.message || 'Google sign-in popup could not be opened.'
+            );
+          },
+          callback: async (tokenResponse) => {
+            if (tokenResponse.error || !tokenResponse.access_token) {
+              setSubmitting(false);
+              if (tokenResponse.error !== 'access_denied') {
+                callbacksRef.current.onError(
+                  tokenResponse.error_description || 'Google sign-in was cancelled.'
+                );
+              }
+              return;
+            }
+
             try {
-              // Note: Full cryptographic signature verification requires a backend server.
-              // Client-side mode validates issuer, audience, expiry, and email verification claims.
-              const payload = decodeGoogleJwtPayload(response.credential);
-              const validIssuer =
-                payload.iss === 'https://accounts.google.com' ||
-                payload.iss === 'accounts.google.com';
-
-              if (!validIssuer) {
-                callbacksRef.current.onError('Invalid Google token issuer.');
-                return;
+              const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+                headers: {
+                  Authorization: `Bearer ${tokenResponse.access_token}`,
+                },
+              });
+              if (!res.ok) {
+                throw new Error('Failed to fetch Google user profile.');
               }
-              if (payload.aud !== rawClientId) {
-                callbacksRef.current.onError('Google token audience does not match Client ID.');
-                return;
-              }
-              if (!payload.exp || payload.exp * 1000 <= Date.now()) {
-                callbacksRef.current.onError('Google sign-in token expired. Please try again.');
-                return;
-              }
-              if (!payload.sub || !payload.email) {
-                callbacksRef.current.onError('Google account details were incomplete.');
-                return;
+              const profile = (await res.json()) as GoogleUserInfo;
+              if (!profile.sub || !profile.email) {
+                throw new Error('Incomplete Google account profile.');
               }
 
-              const res = callbacksRef.current.loginWithGoogle({
-                sub: payload.sub,
-                email: payload.email,
-                name: payload.name || `${payload.given_name || ''} ${payload.family_name || ''}`.trim() || 'SwiftShip User',
-                picture: payload.picture,
-                emailVerified: Boolean(payload.email_verified),
+              const authResult = callbacksRef.current.loginWithGoogle({
+                sub: profile.sub,
+                email: profile.email,
+                name:
+                  profile.name ||
+                  `${profile.given_name || ''} ${profile.family_name || ''}`.trim() ||
+                  'SwiftShip User',
+                picture: profile.picture,
+                emailVerified: Boolean(profile.email_verified),
                 rememberMe: callbacksRef.current.rememberMe,
               });
 
-              if (!res.ok) {
-                callbacksRef.current.onError(res.error || 'Google sign-in failed.');
+              setSubmitting(false);
+              if (!authResult.ok) {
+                callbacksRef.current.onError(authResult.error || 'Google sign-in failed.');
                 return;
               }
               callbacksRef.current.onSuccess();
-            } catch {
-              callbacksRef.current.onError('Unable to verify Google sign-in response.');
+            } catch (err: unknown) {
+              setSubmitting(false);
+              const msg =
+                err instanceof Error ? err.message : 'Unable to verify Google account.';
+              callbacksRef.current.onError(msg);
             }
           },
         });
 
-        container.innerHTML = '';
-        const targetWidth = Math.min(366, Math.max(220, container.clientWidth || 320));
-        gsi.renderButton(container, {
-          theme: 'outline',
-          size: 'large',
-          type: 'standard',
-          shape: 'rectangular',
-          text: mode === 'signup' ? 'signup_with' : 'signin_with',
-          width: targetWidth,
-          logo_alignment: 'left',
-        });
-        setLoading(false);
+        setReady(true);
       })
       .catch((err: unknown) => {
         if (cancelled) return;
         const msg = err instanceof Error ? err.message : 'Unable to load Google Sign-In.';
         setScriptError(msg);
-        setLoading(false);
       });
 
     return () => {
       cancelled = true;
     };
-  }, [isConfigured, mode, rawClientId]);
+  }, [isConfigured, rawClientId]);
 
   if (!isConfigured) {
     return (
@@ -243,27 +228,56 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
     );
   }
 
+  if (scriptError) {
+    return (
+      <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-center text-xs text-amber-800">
+        {scriptError}
+      </p>
+    );
+  }
+
+  const handleClick = () => {
+    if (!tokenClientRef.current || submitting) return;
+    setSubmitting(true);
+    tokenClientRef.current.requestAccessToken({ prompt: 'select_account' });
+  };
+
   return (
-    <div className="relative w-full min-h-[44px]">
-      {loading && (
-        <div className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-neutral-200 bg-neutral-50 text-xs text-neutral-500">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          <span>Loading Google Sign-In...</span>
-        </div>
+    <button
+      type="button"
+      onClick={handleClick}
+      disabled={!ready || submitting}
+      className="flex w-full items-center justify-center gap-2.5 rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold text-[#1F2937] shadow-2xs hover:bg-neutral-50 hover:border-neutral-400 disabled:opacity-60 transition-colors cursor-pointer"
+    >
+      {submitting ? (
+        <Loader2 className="h-4 w-4 animate-spin text-neutral-500" />
+      ) : (
+        <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            fill="#4285F4"
+            d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+          />
+          <path
+            fill="#34A853"
+            d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+          />
+          <path
+            fill="#FBBC05"
+            d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+          />
+          <path
+            fill="#EA4335"
+            d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+          />
+        </svg>
       )}
-
-      {scriptError && !loading && (
-        <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-center text-xs text-amber-800">
-          {scriptError}
-        </p>
-      )}
-
-      <div
-        ref={buttonContainerRef}
-        className={`flex w-full justify-center overflow-hidden ${
-          scriptError ? 'hidden' : loading ? 'opacity-0 h-0 pointer-events-none' : 'opacity-100'
-        }`}
-      />
-    </div>
+      <span>
+        {submitting
+          ? 'Connecting to Google...'
+          : mode === 'signup'
+            ? 'Sign up with Google'
+            : 'Sign in with Google'}
+      </span>
+    </button>
   );
 };
